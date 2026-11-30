@@ -141,6 +141,13 @@
       border: 1px solid var(--border-mid); background: var(--bg-inset); color: var(--text); max-width: 230px; }
     .mv-time input[type=number] { width: 5.2rem; text-align: center; font-weight: 700; }
     .tv-step { display: inline-flex; align-items: center; gap: 3px; }
+    /* Age mode: a year slider sits under the Age select; everything else stays level with the select */
+    .tv-age { display: inline-flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .mv-time input[type=range] { width: 100%; max-width: none; margin: 0; padding: 0; border: 0; background: transparent;
+      accent-color: var(--gold-dim); cursor: pointer; }
+    .mv-time.has-slider { align-items: flex-start; }
+    .mv-time.has-slider select, .mv-time.has-slider .tv-step, .mv-time.has-slider > .mp-btn { height: 30px; box-sizing: border-box; }
+    .mv-time.has-slider > i.ti { margin-top: 7px; }
     .tv-arrow { border: 0; background: transparent; cursor: pointer; color: var(--gold-dim); font-size: 1.1rem; padding: 3px; border-radius: 6px; }
     .tv-arrow:hover { background: var(--bg-inset); }
     .mv-time .mp-hint { flex-basis: 100%; text-align: center; }
@@ -219,6 +226,9 @@
       .mv-time, #view-map.has-panel .mv-time { left: 10px; right: 10px; transform: none; width: auto; max-width: none; }
       #map .leaflet-bottom .leaflet-control { margin-bottom: 118px; }
       .mv-edit { bottom: 192px; }
+      /* the slider makes the year bar taller, so lift the zoom and Edit buttons clear of it */
+      #view-map:has(.mv-time.has-slider:not([hidden])) .leaflet-bottom .leaflet-control { margin-bottom: 156px; }
+      #view-map:has(.mv-time.has-slider:not([hidden])) .mv-edit { bottom: 230px; }
     }
   </style>
 </head>
@@ -557,14 +567,17 @@ function renderTimeControl() {
   const on = timeView.mode !== 'off';
   const ages = tlAges.slice().sort((a, b) => a.start_year - b.start_year);
   el.hidden = false;
-  el.className = 'mv-float mv-time' + (on ? ' on' : '');
+  const byAge = timeView.mode === 'age';
+  el.className = 'mv-float mv-time' + (on ? ' on' : '') + (byAge ? ' has-slider' : '');
   el.innerHTML = ic('hourglass') +
-    '<select id="tv-mode" aria-label="Year view" onchange="onTimeMode(this.value)">' +
+    '<span class="tv-age"><select id="tv-mode" aria-label="Year view" onchange="onTimeMode(this.value)">' +
       '<option value="off"' + (on ? '' : ' selected') + '>Year view off</option>' +
       ages.map(a => '<option value="age:' + a.id + '"' + (timeView.mode === 'age' && timeView.ageId === a.id ? ' selected' : '') + '>' +
         esc(a.name) + ' (' + esc(ageRangeLabel(a)) + ')</option>').join('') +
       '<option value="abs"' + (timeView.mode === 'abs' ? ' selected' : '') + '>Absolute year…</option>' +
     '</select>' +
+    (byAge ? '<input type="range" id="tv-slider" min="0" step="1" aria-label="Year within this Age" oninput="onTimeSlider(this.value)">' : '') +
+    '</span>' +
     (on
       ? '<span class="tv-step"><button type="button" class="tv-arrow" onclick="stepYear(-1)" aria-label="Previous year">' + ic('chevron-left') + '</button>' +
         '<input type="number" id="tv-year" step="1" value="' + (timeView.mode === 'age' ? timeView.rel : timeView.abs) + '" oninput="onTimeYear(this.value)" ' +
@@ -574,6 +587,35 @@ function renderTimeControl() {
       : (ages.length ? '' : '<span class="mp-hint">Add Ages in the Timeline Builder to pick a year by Age.</span>')) +
     '<span class="mp-hint" id="tv-hint"></span>';
   updateTimeHint();
+}
+
+// Last year on the slider. An ongoing Age has no end, so it runs to the latest year anything in it is dated
+// (timeline events, and this map's events and pins), and at least 100.
+function sliderMax(age) {
+  if (age.end_year != null) return Math.max(0, age.end_year - age.start_year);
+  const years = [...tlEvents.map(e => e.year), ...mapEvents.flatMap(e => [e.start_year, e.end_year]), ...pins.flatMap(p => [p.start_year, p.end_year])]
+    .filter(y => y != null && ageOf(y) === age);
+  return Math.max(100, ...years.map(y => y - age.start_year));
+}
+
+// Keep the slider in step with the year box, the arrows and any newly dated pins or events.
+function syncSlider() {
+  const el = $('tv-slider');
+  const age = el && tlAges.find(a => a.id === timeView.ageId);
+  if (!age) return;
+  const rel = Number.isFinite(timeView.rel) ? timeView.rel : 0;
+  let max = sliderMax(age);
+  // Ongoing Age: stretch to a year typed past the end, and don't shrink under the handle while it is in use.
+  if (age.end_year == null) max = Math.max(max, rel, document.activeElement === el ? Number(el.max) : 0);
+  el.max = max;
+  el.value = rel;
+  el.title = '0 to ' + max + (age.abbreviation ? ' ' + age.abbreviation : '');
+}
+
+function onTimeSlider(v) {
+  timeView.rel = Number(v);
+  $('tv-year').value = v;
+  onTimeChanged();
 }
 
 function stepYear(d) {
@@ -627,6 +669,7 @@ function onTimeChanged() {
 }
 
 function updateTimeHint() {
+  syncSlider();
   const h = $('tv-hint');
   if (!h) return;
   const Y = activeYear();

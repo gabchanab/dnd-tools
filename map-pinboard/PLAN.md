@@ -153,7 +153,7 @@ parchment style. Replaces the earlier stacked toolbar / bars / side panel.
 | Top left | "All maps", breadcrumbs, map name; **Locations and Events** button: a **Pins / Events** toggle flips the search box, type chips and list between the two. |
 | Right | **Details drawer**, only while a pin or event is selected or a form is open; circled ✕ closes. |
 | Bottom left | **Edit** menu (Add pin, Add event, Rename map, Replace image) above the zoom buttons. |
-| Bottom centre | **Year** control: Age, ‹ year ›, Show all. |
+| Bottom centre | **Year** control: Age (with a year slider under it), ‹ year ›, Show all. The slider runs from 0 to the Age's last year; an ongoing Age runs to its latest dated item (at least 100). |
 
 - **Delete** is only inside the Edit form of a pin or event.
 - **Event types** (optional) use the timeline page's keys, labels and colours,
