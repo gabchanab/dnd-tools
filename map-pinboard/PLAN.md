@@ -150,7 +150,7 @@ parchment style. Replaces the earlier stacked toolbar / bars / side panel.
 
 | Where | What |
 |---|---|
-| Top left | "All maps", breadcrumbs, map name; **Locations and Events** button: a **Pins / Events** toggle flips the search box, type chips and list between the two. |
+| Top left | "All maps", breadcrumbs, map name; **Locations and Events** button: a **Pins / Events / Yearly** toggle flips the search box, type chips and list between the three. |
 | Right | **Details drawer**, only while a pin or event is selected or a form is open; circled ✕ closes. |
 | Bottom left | **Edit** menu (Add pin, Add event, Rename map, Replace image) above the zoom buttons. |
 | Bottom centre | **Year** control: Age (with a year slider under it), ‹ year ›, Show all. The slider runs from 0 to the Age's last year; an ongoing Age runs to its latest dated item (at least 100). |
@@ -181,6 +181,32 @@ parchment style. Replaces the earlier stacked toolbar / bars / side panel.
 
 Where the sections above describe the older toolbar, side panel or event
 dropdown, or say an event selection fades other pins, this section wins.
+
+## Arcane pins & yearly events (✅ done)
+
+- **Arcane Phenomenon** pin type: a dark rune diamond centred on its spot (every
+  other type is a teardrop whose tip marks the spot).
+- **Yearly events**: a "Happens every year" tick on the event form, with an
+  optional "When in the year" text. Start/end are the first and last year held
+  and may be blank (always has / still happens).
+- They have their own **Yearly** list with a switch each, so several can light
+  their pins at once, alongside a clicked one-off event. "All off" clears them.
+  Switches never move the year and are not remembered across reloads.
+- Clicking the name opens the details without lighting pins or moving the year.
+  A year the event was not held in greys its row; its switch still works.
+- Needs [`migration-006-arcane-and-yearly.sql`](migration-006-arcane-and-yearly.sql).
+
+## Next: text labels (agreed, not built)
+
+Lettering placed on the map to name regions, separate from pins.
+
+- Edit → Add label, click the map, type. Size, rotation, spacing, colour, curve.
+- Grows and shrinks with the map, as if written on it.
+- Optional start/end years. In the Year view labels outside their years are
+  hidden (not faded); "Show all" shows only labels with no end year; edit mode
+  shows all.
+- Draggable only in label edit mode. Clicking opens a description, and a label
+  can open a nested map. Not in the search panel for now.
 
 ## Phases
 

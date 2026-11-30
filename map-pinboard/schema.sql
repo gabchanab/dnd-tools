@@ -52,7 +52,7 @@ create table if not exists public.map_pins (
 
   title         text not null,
   pin_type      text not null default 'landmark'
-                check (pin_type in ('city','town','village','dungeon','landmark','ruin','region','port','other')),
+                check (pin_type in ('city','town','village','dungeon','landmark','ruin','region','port','arcane','other')),
   description   text,
 
   -- Optional link: opens a nested map. (Timeline events are many-to-many and live
@@ -83,10 +83,16 @@ create table if not exists public.map_events (
   description text,
   event_type  text,   -- optional; same keys as the timeline page's event types
 
-  -- Absolute years. A one-year event has end_year = start_year.
-  start_year  integer not null,
-  end_year    integer not null,
+  -- Yearly events (festivals etc.) are held every year.
+  is_yearly   boolean not null default false,
+  yearly_when text,    -- optional free text, e.g. 'Midwinter'
+
+  -- Absolute years. A one-year event has end_year = start_year. For a yearly event
+  -- they are the first and last year it was held, and either may be blank.
+  start_year  integer,
+  end_year    integer,
   check (end_year >= start_year),
+  constraint map_events_years_required check (is_yearly or (start_year is not null and end_year is not null)),
 
   -- Optional reference to a timeline event (dates are stored here, not read from it).
   timeline_event_id uuid references public.timeline_events(id) on delete set null,

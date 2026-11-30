@@ -96,8 +96,8 @@
     .mv-pins { width: 100%; box-sizing: border-box; padding: 8px 12px 10px; overflow-y: auto; flex: 0 1 auto; min-height: 0; }
     .mv-pins-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .4rem; }
     .mv-seg { display: inline-flex; border: 1px solid var(--border-mid); border-radius: 16px; overflow: hidden; }
-    .mv-seg button { border: 0; background: transparent; cursor: pointer; padding: 5px 11px; font-family: var(--font-heading); font-size: .6rem;
-      font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+    .mv-seg button { border: 0; background: transparent; cursor: pointer; padding: 5px 7px; white-space: nowrap; font-family: var(--font-heading); font-size: .6rem;
+      font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--text-dim); }
     .mv-seg button.on { background: #f0dcae; color: var(--gold-dim); }
     #pin-search { width: 100%; box-sizing: border-box; font-family: var(--font-body); font-size: .82rem; padding: 6px 10px; border-radius: 6px;
       border: 1px solid var(--border-mid); background: var(--bg-inset); color: var(--text); margin-bottom: .6rem; }
@@ -111,6 +111,7 @@
     .pin-row:hover { background: var(--bg-inset); border-color: var(--border); }
     .pin-row-icon { width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--c); color: var(--c); background: #fff;
       display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+    .pin-row-icon.rune { border: 0; border-radius: 0; background: #3d1250; color: #f6e9fb; font-size: 11px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
     .pin-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pin-row.dim { opacity: .45; }
     .pin-row.lit { background: #fbe7a8; border-color: #d9a520; }
@@ -170,6 +171,17 @@
     .mv-key-row.sel { border-color: var(--gold-dim); box-shadow: 0 0 8px rgba(255,190,30,.7); }   /* only a clicked event has a border */
     .mv-key-ttl { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mv-key-yrs { font-size: .68rem; color: var(--text-dim); }
+    /* yearly events: the name opens the details, the switch lights the pins */
+    .mv-key-row.yr .mv-key-text { flex: 1; }
+    .mv-switch { flex: none; align-self: center; position: relative; width: 32px; height: 18px; padding: 0; cursor: pointer;
+      border-radius: 10px; border: 1px solid var(--border-mid); background: var(--bg-inset); }
+    .mv-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-dim); transition: left .12s; }
+    .mv-switch[aria-checked="true"] { background: #ffcf3a; border-color: #b8860b; }
+    .mv-switch[aria-checked="true"]::after { left: 16px; background: var(--text); }
+    .mv-alloff { display: block; margin: 0 0 .4rem auto; }
+    .pv-switch { display: flex; align-items: center; gap: .55rem; font-size: .82rem; color: var(--text-mid); margin-bottom: 1rem; }
+    .ef-check { display: flex; align-items: center; gap: .5rem; font-size: .85rem; color: var(--text); cursor: pointer; }
+    .ef-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--gold-dim); }
 
     /* right: details drawer */
     .mv-side { top: 10px; right: 10px; bottom: 10px; width: var(--panel-w); box-sizing: border-box; overflow-y: auto; overflow-x: hidden;
@@ -191,6 +203,15 @@
     .pin-scale.selected .pin { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--c), 0 2px 8px rgba(0,0,0,.4); }
     .pin-scale.draft .pin { border-style: dashed; }
     .pin-wrap.lit .pin { background: #fff3c4; box-shadow: 0 0 0 4px #ffcf3a, 0 0 14px 8px rgba(255,190,30,.85); }
+    /* rune diamond (Arcane Phenomenon): centred on the spot rather than pointing at it */
+    .pin-scale.rune { width: 34px; height: 34px; transform-origin: 50% 50%; }
+    .rune-pin { position: absolute; top: 5px; left: 5px; width: 24px; height: 24px; box-sizing: border-box; transform: rotate(45deg);
+      background: #3d1250; border: 2px solid #f6e9fb; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+    .rune-pin::after { content: ''; position: absolute; inset: 1px; border: 1.5px solid var(--c); pointer-events: none; }
+    .rune-pin > i { transform: rotate(-45deg); font-size: 14px; color: #f6e9fb; }
+    .pin-scale.selected .rune-pin { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--c), 0 2px 8px rgba(0,0,0,.4); }
+    .pin-scale.draft .rune-pin { border-style: dashed; }
+    .pin-wrap.lit .rune-pin { box-shadow: 0 0 0 4px #ffcf3a, 0 0 14px 8px rgba(255,190,30,.85); }
     .pin-badge { position: absolute; right: -7px; top: -6px; width: 17px; height: 17px; border-radius: 50%;
       background: var(--gold-dim); color: #fff; border: 1.5px solid #fffaf5; font-size: 10px; display: flex; align-items: center; justify-content: center; }
 
@@ -281,6 +302,7 @@
         <div class="mv-seg" role="group" aria-label="Search and filter">
           <button type="button" id="seg-pins" class="on" aria-pressed="true" onclick="setListMode('pins')">Pins (<span id="pin-count">0</span>)</button>
           <button type="button" id="seg-events" aria-pressed="false" onclick="setListMode('events')">Events (<span id="event-count">0</span>)</button>
+          <button type="button" id="seg-yearly" aria-pressed="false" onclick="setListMode('yearly')">Yearly (<span id="yearly-count">0</span>)</button>
         </div>
         <button type="button" class="mv-x" onclick="togglePins(false)" aria-label="Close pin list" title="Close"><i class="ti ti-circle-x" aria-hidden="true"></i></button></div>
       <input type="search" id="pin-search" placeholder="Search pins…" oninput="onListSearch(this.value)">
@@ -326,6 +348,7 @@ const PIN_TYPES = {
   ruin:     { label: 'Ruin',     icon: 'building-monument', color: '#7a7a7a' },
   region:   { label: 'Region',   icon: 'map-2', color: '#4a9b5e' },
   port:     { label: 'Port',     icon: 'anchor', color: '#3a6ea5' },
+  arcane:   { label: 'Arcane Phenomenon', icon: 'eye', color: '#9b2fae', diamond: true },   // its own marker shape
   other:    { label: 'Other',    icon: 'map-pin', color: '#6b4f9a' },
 };
 
@@ -353,8 +376,10 @@ let routeToken = 0;
 let hiddenTypes = new Set();  // pin types toggled off in the filter bar
 let pinSearch = '';           // text in the search box while it is on Pins
 let eventSearch = '';         // text in the search box while it is on Events
-let listMode = 'pins';        // what the search panel lists: 'pins' | 'events'
+let yearlySearch = '';        // text in the search box while it is on Yearly
+let listMode = 'pins';        // what the search panel lists: 'pins' | 'events' | 'yearly'
 let hiddenEventTypes = new Set();  // event types toggled off ('none' = events without a type)
+let hiddenYearlyTypes = new Set(); // the same, for the Yearly list
 let renaming = false;
 let mapsLoaded = false;       // `maps` has been fetched at least once (the child-map picker needs the full list)
 let tlAges = [], tlEvents = [], tlError = null;   // timeline data for the event picker
@@ -366,7 +391,8 @@ let timeView = { mode: 'off', ageId: null, rel: 0, abs: 0 };
 let childLinks = [];          // [{ map_id, child_map_id }] across all maps, for breadcrumbs
 // Map events: things that happen in the world (start/end year), listed in the search panel. Each carries pin_ids.
 let mapEvents = [];
-let selectedEventId = null;   // event clicked in the list: its pins are highlighted (independent of year fading)
+let selectedEventId = null;   // event clicked in the list: details open, and (unless yearly) its pins are highlighted
+let yearlyOn = new Set();     // yearly events switched on: their pins are highlighted, any number at once
 let evForm = null;            // { mode:'new'|'edit', ev?, pinIds:[], tlId } while the event form is open
 let eventsError = null;       // error loading map events (e.g. migration 004 not run yet)
 const formOpen = () => !!(formState || evForm);
@@ -381,6 +407,7 @@ function esc(s) {
 function setStatus(el, msg, isErr) { el.textContent = msg || ''; el.classList.toggle('err', !!isErr); }
 function typeOf(t) { return PIN_TYPES[t] || PIN_TYPES.other; }
 const ic = name => '<i class="ti ti-' + name + '" aria-hidden="true"></i>';   // Tabler line icon
+const pinRowIcon = t => '<span class="pin-row-icon' + (t.diamond ? ' rune' : '') + '">' + ic(t.icon) + '</span>';
 
 // Pin position is stored as a fraction (0..1) of the image, origin top-left.
 // Leaflet's CRS.Simple has y growing upward, so flip y when converting.
@@ -482,15 +509,17 @@ function pinTimeStatus(pin) {
 
 // Two independent pin states:
 //   faded       = it does not exist in the selected year (Year view)
-//   highlighted = it is linked to the event clicked in the events list (search panel)
+//   highlighted = it is linked to the clicked event, or to any yearly event that is switched on
 function isFaded(pin) {
   const s = pinTimeStatus(pin);
   return s === 'before' || s === 'after';
 }
 const selectedEvent = () => mapEvents.find(e => e.id === selectedEventId);
+const isYearly = ev => !!ev.is_yearly;   // held every year; its start/end are the first and last time, both optional
 function isHighlighted(pin) {
   const ev = selectedEvent();
-  return !!ev && ev.pin_ids.includes(pin.id);
+  if (ev && !isYearly(ev) && ev.pin_ids.includes(pin.id)) return true;
+  return mapEvents.some(e => isYearly(e) && yearlyOn.has(e.id) && e.pin_ids.includes(pin.id));
 }
 
 function pinRangeText(pin) {
@@ -498,16 +527,26 @@ function pinRangeText(pin) {
   return (pin.start_year == null ? 'the beginning' : yearLabel(pin.start_year)) + ' → ' + (pin.end_year == null ? 'today' : yearLabel(pin.end_year));
 }
 
+// The years an event covers. Only a yearly event can have a blank start or end.
+function eventYearsText(ev) {
+  const s = ev.start_year, e = ev.end_year;
+  if (s == null) return e == null ? 'always' : 'until ' + yearLabel(e);
+  if (e == null) return 'since ' + yearLabel(s);
+  return s === e ? yearLabel(s) : yearLabel(s) + ' → ' + yearLabel(e);
+}
 function eventRangeText(ev) {
-  return ev.start_year === ev.end_year ? yearLabel(ev.start_year) : yearLabel(ev.start_year) + ' → ' + yearLabel(ev.end_year);
+  if (!isYearly(ev)) return eventYearsText(ev);
+  return 'Yearly' + (ev.start_year == null && ev.end_year == null ? '' : ', ' + eventYearsText(ev));
 }
 // 'off' | 'in' | 'out' — is the selected year inside the event's range?
 function eventStatus(ev) {
   const Y = activeYear();
   if (Y === null) return 'off';
-  return Y >= ev.start_year && Y <= ev.end_year ? 'in' : 'out';
+  return (ev.start_year == null || Y >= ev.start_year) && (ev.end_year == null || Y <= ev.end_year) ? 'in' : 'out';
 }
-const byStart = (a, b) => a.start_year - b.start_year || a.end_year - b.end_year || a.title.localeCompare(b.title);
+const byTitle = (a, b) => a.title.localeCompare(b.title);
+const yearKey = v => v == null ? -1e12 : v;        // a blank year sorts first
+const byStart = (a, b) => yearKey(a.start_year) - yearKey(b.start_year) || yearKey(a.end_year) - yearKey(b.end_year) || byTitle(a, b);
 
 // ─── Age + year picker (used for pin and event dates) ───────────────────────
 // Entered as "year within an Age" (or an absolute year) and always stored as an absolute year.
@@ -840,12 +879,13 @@ function destroyMapView() {
   currentMap = null; pins = []; selectedId = null; formState = null; addMode = false;
   hiddenTypes = new Set(); pinSearch = ''; renaming = false;
   hiddenEventTypes = new Set(); eventSearch = ''; listMode = 'pins';
+  hiddenYearlyTypes = new Set(); yearlySearch = ''; yearlyOn = new Set();
   mapEvents = []; selectedEventId = null; evForm = null; eventsError = null; yearJump = null;
   childLinks = [];
   $('mv-filters').hidden = true; $('add-pin-btn').disabled = false;
   $('mv-time').hidden = true; $('mv-banner').hidden = true; showNotice('');
   $('side-panel').hidden = true; $('side-panel').innerHTML = ''; $('view-map').classList.remove('has-panel');
-  $('pins-panel').hidden = true; $('pins-btn').hidden = false; setListMode('pins'); $('pin-rows').innerHTML = ''; $('pin-count').textContent = '0'; $('event-count').textContent = '0';
+  $('pins-panel').hidden = true; $('pins-btn').hidden = false; setListMode('pins'); $('pin-rows').innerHTML = ''; $('pin-count').textContent = '0'; $('event-count').textContent = '0'; $('yearly-count').textContent = '0';
   toggleEditMenu(false);
 }
 
@@ -1005,17 +1045,19 @@ function pinIcon(type, opts) {
   const t = typeOf(type);
   return L.divIcon({
     className: 'pin-wrap',
-    html: '<div class="pin-scale' + (opts.selected ? ' selected' : '') + (opts.draft ? ' draft' : '') + '" style="--c:' + t.color + '">' +
-          '<div class="pin">' + ic(t.icon) + '</div>' +
+    html: '<div class="pin-scale' + (t.diamond ? ' rune' : '') + (opts.selected ? ' selected' : '') + (opts.draft ? ' draft' : '') + '" style="--c:' + t.color + '">' +
+          '<div class="' + (t.diamond ? 'rune-pin' : 'pin') + '">' + ic(t.icon) + '</div>' +
           (opts.child ? '<span class="pin-badge" title="Opens another map">' + ic('corner-down-right') + '</span>' : '') + '</div>',
-    iconSize: [30, 36], iconAnchor: [15, 36],
+    iconSize: t.diamond ? [34, 34] : [30, 36], iconAnchor: t.diamond ? [17, 17] : [15, 36],
   });
 }
+
+const tooltipOffset = type => [0, typeOf(type).diamond ? -18 : -36];
 
 function addMarker(pin) {
   const mk = L.marker(toLatLng(pin), { icon: pinIcon(pin.pin_type, { selected: pin.id === selectedId, child: !!pin.child_map_id }), draggable: false, keyboard: false })
     .addTo(lmap)
-    .bindTooltip(esc(pin.title), { direction: 'top', offset: [0, -36] });
+    .bindTooltip(esc(pin.title), { direction: 'top', offset: tooltipOffset(pin.pin_type) });
   mk.on('click', () => selectPin(pin.id));
   mk.on('dragend', () => onDragEnd(pin.id, mk));
   markers.set(pin.id, mk);
@@ -1028,6 +1070,7 @@ function refreshMarker(pin) {
   mk.setIcon(pinIcon(pin.pin_type, { selected: pin.id === selectedId, child: !!pin.child_map_id }));
   mk.setLatLng(toLatLng(pin));
   mk.setTooltipContent(esc(pin.title));
+  const tip = mk.getTooltip(); if (tip) tip.options.offset = tooltipOffset(pin.pin_type);   // the type may have changed
   mk.setZIndexOffset(pin.id === selectedId ? 1000 : 0);
   applyTimeView();
 }
@@ -1160,7 +1203,8 @@ async function savePin() {
       Object.assign(pin, patch);
     }
   } catch (e) {
-    const missingCol = /start_year|end_year/.test(e.message || '') ? ' — have you run migration-004-pin-dates-and-map-events.sql?' : '';
+    const missingCol = /start_year|end_year/.test(e.message || '') ? ' — have you run migration-004-pin-dates-and-map-events.sql?'
+      : /pin_type/.test(e.message || '') ? ' — have you run migration-006-arcane-and-yearly.sql?' : '';
     setStatus(status, 'Could not save: ' + (e.message || e) + missingCol, true);
     btn.disabled = false;
     return;
@@ -1316,17 +1360,50 @@ function eventBar(type) {
   return '<span class="ev-bar"' + (t ? ' style="--c:' + t.color + '"' : '') + '></span>';
 }
 
+const locationsText = ev => ev.pin_ids.length + ' location' + (ev.pin_ids.length === 1 ? '' : 's');
+
+function yearlySwitch(ev) {
+  const on = yearlyOn.has(ev.id);
+  return '<button type="button" class="mv-switch" role="switch" aria-checked="' + on + '" data-sw="' + ev.id + '" ' +
+    'aria-label="Light up the pins for ' + esc(ev.title) + '" title="' + (on ? 'Stop lighting' : 'Light up') + ' its pins" ' +
+    'onclick="event.stopPropagation(); toggleYearly(\'' + ev.id + '\')"></button>';
+}
+
+// One row of the Yearly list. Greyed when it was not held in the selected year.
+function yearlyRowHtml(ev) {
+  const out = eventStatus(ev) === 'out', t = EVENT_TYPES[ev.event_type];
+  const meta = [ev.yearly_when, ev.start_year == null && ev.end_year == null ? '' : eventYearsText(ev), locationsText(ev),
+    out ? 'not held in ' + yearLabel(activeYear()) : ''].filter(Boolean).join(' · ');
+  return '<div class="mv-key-row yr' + (out ? ' out' : '') + (ev.id === selectedEventId ? ' sel' : '') + '" onclick="pickEvent(\'' + ev.id + '\')" ' +
+    'title="' + esc(ev.title) + (t ? ' (' + t.label + ')' : '') + ' — click for details">' + eventBar(ev.event_type) +
+    '<div class="mv-key-text"><div class="mv-key-ttl">' + esc(ev.title) + '</div>' +
+    '<div class="mv-key-yrs">' + esc(meta) + '</div></div>' + yearlySwitch(ev) + '</div>';
+}
+
+// Switching only changes which pins are lit. It never moves the year or closes a form.
+function toggleYearly(id) {
+  if (yearlyOn.has(id)) yearlyOn.delete(id); else yearlyOn.add(id);
+  const focused = document.activeElement && document.activeElement.dataset.sw === id ? document.activeElement.closest('#pin-rows, #side-panel') : null;
+  if (selectedEventId === id && !formOpen()) renderPanel(); else applyTimeView();
+  if (focused) { const b = focused.querySelector('[data-sw="' + id + '"]'); if (b) b.focus(); }     // the redraw replaced the button
+}
+function allYearlyOff() {
+  yearlyOn.clear();
+  if (formOpen()) applyTimeView(); else renderPanel();
+}
+
 // One row of the event list in the search panel.
 function eventRowHtml(ev) {
   const st = eventStatus(ev), t = EVENT_TYPES[ev.event_type];
   return '<div class="mv-key-row' + (st === 'in' ? ' in' : st === 'out' ? ' out' : '') + (ev.id === selectedEventId ? ' sel' : '') + '" onclick="pickEvent(\'' + ev.id + '\')" ' +
     'title="' + esc(ev.title) + (t ? ' (' + t.label + ')' : '') + ' — click to highlight its pins">' + eventBar(ev.event_type) +
     '<div class="mv-key-text"><div class="mv-key-ttl">' + esc(ev.title) + '</div>' +
-    '<div class="mv-key-yrs">' + esc(eventRangeText(ev)) + ' · ' + ev.pin_ids.length + ' location' + (ev.pin_ids.length === 1 ? '' : 's') + '</div></div></div>';
+    '<div class="mv-key-yrs">' + esc(eventRangeText(ev)) + ' · ' + locationsText(ev) + '</div></div></div>';
 }
 
 // Click an event: its pins are highlighted and the year jumps to its start. Click again (or close the drawer) to
-// clear the highlight and put the year back.
+// clear the highlight and put the year back. A yearly event only opens its details: its switch does the
+// highlighting, and it does not move the year.
 function selectEvent(id, forceOn) {
   if (formOpen()) return;
   if (selectedId) selectPin(null);
@@ -1334,8 +1411,8 @@ function selectEvent(id, forceOn) {
   selectedEventId = forceOn ? id : selectedEventId === id ? null : id;
   const ev = selectedEventId && mapEvents.find(e => e.id === selectedEventId);
   if (selectedEventId !== prev) {
-    if (ev) jumpYearTo(ev.start_year);      // jump the year to when the event began
-    else undoYearJump();
+    if (!ev) undoYearJump();
+    else if (!isYearly(ev)) jumpYearTo(ev.start_year);      // jump the year to when the event began
   }
   renderTimeControl();
   renderPanel();
@@ -1346,15 +1423,19 @@ function eventHtml(ev) {
   const linked = ev.pin_ids.map(id => pins.find(p => p.id === id)).filter(Boolean).sort((a, b) => a.title.localeCompare(b.title));
   const tl = ev.timeline_event_id && tlEvents.find(e => e.id === ev.timeline_event_id);
   const type = EVENT_TYPES[ev.event_type];
-  return '<div class="pv-title">' + ic('flag') + ' ' + esc(ev.title) + '</div>' +
+  const yearly = isYearly(ev);
+  const when = yearly ? ['Every year', ev.yearly_when, ev.start_year == null && ev.end_year == null ? '' : eventYearsText(ev)].filter(Boolean).join(' · ')
+    : eventRangeText(ev);
+  return '<div class="pv-title">' + ic(yearly ? 'repeat' : 'flag') + ' ' + esc(ev.title) + '</div>' +
     (type ? '<div class="pv-type" style="--c:' + type.color + '">' + type.label + '</div>' : '') +
-    '<div class="pv-when">' + ic('clock') + ' ' + esc(eventRangeText(ev)) + '</div>' +
-    (st === 'in' ? '<div class="pv-state ok">' + ic('check') + ' In effect in ' + esc(yearLabel(activeYear())) + '</div>'
-      : st === 'out' ? '<div class="pv-state faded">Not in effect in ' + esc(yearLabel(activeYear())) + '</div>' : '') +
+    '<div class="pv-when">' + ic('clock') + ' ' + esc(when) + '</div>' +
+    (st === 'in' ? '<div class="pv-state ok">' + ic('check') + (yearly ? ' Held in ' : ' In effect in ') + esc(yearLabel(activeYear())) + '</div>'
+      : st === 'out' ? '<div class="pv-state faded">' + (yearly ? 'Not held in ' : 'Not in effect in ') + esc(yearLabel(activeYear())) + '</div>' : '') +
+    (yearly ? '<div class="pv-switch">' + yearlySwitch(ev) + '<span>Light up its pins</span></div>' : '') +
     (ev.description ? '<div class="pv-desc">' + esc(ev.description) + '</div>' : '<div class="mp-hint" style="margin-bottom:1rem">No description yet.</div>') +
     '<div class="pv-link"><div class="pv-link-label">Pins (' + linked.length + ')</div>' +
       (linked.length ? linked.map(p => { const t = typeOf(p.pin_type);
-        return '<div class="pin-row' + (isFaded(p) ? ' dim' : '') + '" onclick="focusPin(\'' + p.id + '\')" style="--c:' + t.color + '"><span class="pin-row-icon">' + ic(t.icon) + '</span>' +
+        return '<div class="pin-row' + (isFaded(p) ? ' dim' : '') + '" onclick="focusPin(\'' + p.id + '\')" style="--c:' + t.color + '">' + pinRowIcon(t) +
           '<span class="pin-row-title">' + esc(p.title) + '</span></div>'; }).join('')
         : '<div class="mp-hint">No pins linked yet. Edit the event to add some.</div>') + '</div>' +
     (tl ? '<div class="pv-link"><div class="pv-link-label">Timeline event</div><div class="pv-link-main">' + ic('hourglass') + ' ' + esc(tl.title) + ' · ' + esc(eventYearLabel(tl)) + '</div>' +
@@ -1362,7 +1443,8 @@ function eventHtml(ev) {
     '<div class="pv-actions">' +
       '<button class="mp-btn mp-btn-primary" onclick="beginEventForm(\'edit\', selectedEvent())">Edit</button>' +
     '</div>' +
-    '<div class="mp-hint" style="margin-top:1rem">The pins linked to this event are highlighted on the map.</div>';
+    '<div class="mp-hint" style="margin-top:1rem">' + (yearly && !yearlyOn.has(ev.id) ? 'Turn on the switch to highlight these pins on the map.'
+      : 'The pins linked to this event are highlighted on the map.') + '</div>';
 }
 
 function beginEventForm(mode, ev) {
@@ -1407,12 +1489,28 @@ function onEventTlChange(v) {
   if (!$('ef-type').value && EVENT_TYPES[tl.event_type]) { $('ef-type').value = tl.event_type; paintEventType(); }
 }
 
+const yearHints = yearly => yearly
+  ? ['First year it was held. Leave blank if it always has been.', 'Last year it was held. Leave blank if it still happens.']
+  : ['', 'Leave blank for a single-year event.'];
+
+function onYearlyChange() {
+  const yearly = $('ef-yearly').checked;
+  $('ef-when-row').hidden = !yearly;
+  [$('ef-start-hint').textContent, $('ef-end-hint').textContent] = yearHints(yearly);
+  // A single-year event's end was filled in for you. Kept, it would mean "only ever held once".
+  const end = readYearField('ee');
+  if (yearly && end !== null && end === readYearField('es')) { $('yf-ee-n').value = ''; updateYearHint('ee'); }
+}
+
 function eventFormHtml() {
   const isNew = evForm.mode === 'new';
   const ev = evForm.ev || {};
   return '<div class="panel-title">' + (isNew ? 'New Event' : 'Edit Event') + '</div>' +
     '<div class="mp-form-row"><div class="mp-form-field"><label for="ef-title">Title</label>' +
       '<input type="text" id="ef-title" maxlength="120" placeholder="The Siege of Karth" value="' + esc(ev.title || '') + '" onkeydown="if(event.key===\'Enter\')saveEvent()"></div></div>' +
+    '<div class="mp-form-row"><label class="ef-check"><input type="checkbox" id="ef-yearly" onchange="onYearlyChange()"' + (ev.is_yearly ? ' checked' : '') + '> Happens every year</label></div>' +
+    '<div class="mp-form-row" id="ef-when-row"' + (ev.is_yearly ? '' : ' hidden') + '><div class="mp-form-field"><label for="ef-when">When in the year (optional)</label>' +
+      '<input type="text" id="ef-when" maxlength="80" placeholder="Midwinter" value="' + esc(ev.yearly_when || '') + '"></div></div>' +
     '<div class="mp-form-row"><div class="mp-form-field"><label for="ef-type">Event type (optional)</label>' +
       '<div class="ev-type-field">' + eventBar(ev.event_type) + '<select id="ef-type" onchange="paintEventType()">' +
         '<option value="">— none —</option>' +
@@ -1420,9 +1518,10 @@ function eventFormHtml() {
       '</select></div></div></div>' +
     '<div class="mp-form-row"><div class="mp-form-field"><label for="ef-desc">Description</label>' +
       '<textarea id="ef-desc">' + esc(ev.description || '') + '</textarea></div></div>' +
-    '<div class="mp-form-row"><div class="mp-form-field"><label>Starts</label>' + yearFieldHtml('es', ev.start_year) + '</div></div>' +
+    '<div class="mp-form-row"><div class="mp-form-field"><label>Starts</label>' + yearFieldHtml('es', ev.start_year) +
+      '<span class="mp-hint" id="ef-start-hint">' + yearHints(ev.is_yearly)[0] + '</span></div></div>' +
     '<div class="mp-form-row"><div class="mp-form-field"><label>Ends</label>' + yearFieldHtml('ee', ev.end_year) +
-      '<span class="mp-hint">Leave blank for a single-year event.</span></div></div>' +
+      '<span class="mp-hint" id="ef-end-hint">' + yearHints(ev.is_yearly)[1] + '</span></div></div>' +
     '<div class="mp-form-row"><div class="mp-form-field"><label>Pins at this event</label><div id="ef-pins">' + efPinsHtml() + '</div></div></div>' +
     '<div class="mp-form-row"><div class="mp-form-field"><label for="ef-tl">Timeline event (optional)</label>' +
       '<select id="ef-tl" onchange="onEventTlChange(this.value)">' + eventOptionsHtml([], '— none —', evForm.tlId) + '</select>' +
@@ -1439,13 +1538,16 @@ async function saveEvent() {
   const status = $('ef-status');
   const title = $('ef-title').value.trim();
   const description = $('ef-desc').value.trim();
+  const is_yearly = $('ef-yearly').checked;
+  const yearly_when = is_yearly ? $('ef-when').value.trim() || null : null;
   const start_year = readYearField('es');
   let end_year = readYearField('ee');
   if (!title) return setStatus(status, 'An event needs a title.', true);
-  if (start_year === null || Number.isNaN(start_year)) return setStatus(status, 'An event needs a start year (a whole number).', true);
+  if (Number.isNaN(start_year)) return setStatus(status, 'The start year must be a whole number.', true);
+  if (!is_yearly && start_year === null) return setStatus(status, 'An event needs a start year (a whole number).', true);
   if (Number.isNaN(end_year)) return setStatus(status, 'The end year must be a whole number.', true);
-  if (end_year === null) end_year = start_year;
-  if (end_year < start_year) return setStatus(status, 'The end year is before the start year.', true);
+  if (!is_yearly && end_year === null) end_year = start_year;
+  if (start_year !== null && end_year !== null && end_year < start_year) return setStatus(status, 'The end year is before the start year.', true);
   const timeline_event_id = evForm.tlId || null;
   const event_type = $('ef-type').value || null;
   const wanted = evForm.pinIds.slice();
@@ -1456,19 +1558,20 @@ async function saveEvent() {
   try {
     if (isNew) {
       const { data, error } = await supabase.from('map_events').insert({
-        map_id: currentMap.id, user_id: currentUser.id, title, description: description || null, start_year, end_year, timeline_event_id, event_type,
+        map_id: currentMap.id, user_id: currentUser.id, title, description: description || null, start_year, end_year, timeline_event_id, event_type, is_yearly, yearly_when,
       }).select().single();
       if (error) throw error;
       ev = data; ev.pin_ids = [];
     } else {
       ev = evForm.ev;
-      const patch = { title, description: description || null, start_year, end_year, timeline_event_id, event_type };
+      const patch = { title, description: description || null, start_year, end_year, timeline_event_id, event_type, is_yearly, yearly_when };
       const { error } = await supabase.from('map_events').update(patch).eq('id', ev.id);
       if (error) throw error;
       Object.assign(ev, patch);
     }
   } catch (e) {
-    setStatus(status, 'Could not save: ' + (e.message || e) + (/event_type/.test(e.message || '') ? ' — have you run migration-005-map-event-types.sql?'
+    setStatus(status, 'Could not save: ' + (e.message || e) + (/is_yearly|yearly_when/.test(e.message || '') ? ' — have you run migration-006-arcane-and-yearly.sql?'
+      : /event_type/.test(e.message || '') ? ' — have you run migration-005-map-event-types.sql?'
       : /map_events|relation/.test(e.message || '') ? ' — have you run migration-004-pin-dates-and-map-events.sql?' : ''), true);
     btn.disabled = false;
     return;
@@ -1479,7 +1582,11 @@ async function saveEvent() {
     try { await syncLinks('event_id', ev.id, wanted); ev.pin_ids = wanted; }
     catch (e) { linkError = e; await reloadEventLinks(); }
   }
-  if (isNew) { mapEvents.push(ev); selectedEventId = ev.id; jumpYearTo(ev.start_year); }
+  if (isNew) {
+    mapEvents.push(ev); selectedEventId = ev.id;
+    if (is_yearly) yearlyOn.add(ev.id); else jumpYearTo(ev.start_year);      // either way its pins light up
+  }
+  if (!is_yearly) yearlyOn.delete(ev.id);
   endEventForm();
   renderTimeControl();
   renderPanel();
@@ -1492,6 +1599,7 @@ async function deleteEvent(id) {
   const { error } = await supabase.from('map_events').delete().eq('id', id);
   if (error) { alert('Could not delete: ' + error.message); return; }
   mapEvents = mapEvents.filter(e => e.id !== id);
+  yearlyOn.delete(id);
   if (selectedEventId === id) { selectedEventId = null; undoYearJump(); }
   if (evForm) endEventForm();
   renderTimeControl();
@@ -1537,27 +1645,32 @@ function pinRowsHtml() {
   if (list.length) {
     return list.map(p => { const t = typeOf(p.pin_type);
       return '<div class="pin-row' + (isFaded(p) ? ' dim' : '') + (isHighlighted(p) ? ' lit' : '') + '" onclick="focusPin(\'' + p.id + '\')" style="--c:' + t.color + '">' +
-        '<span class="pin-row-icon">' + ic(t.icon) + '</span><span class="pin-row-title">' + esc(p.title) + '</span></div>'; }).join('');
+        pinRowIcon(t) + '<span class="pin-row-title">' + esc(p.title) + '</span></div>'; }).join('');
   }
   return pins.length
     ? '<div class="mp-empty">No pins match.</div>'
     : '<div class="mp-empty">No pins yet. Choose Edit, then Add pin.</div>';
 }
 
-// Events that pass the type filter and the search box.
-function listedEvents() {
-  const q = eventSearch.trim().toLowerCase();
-  return mapEvents
-    .filter(ev => !hiddenEventTypes.has(eventTypeKey(ev)))
-    .filter(ev => !q || ev.title.toLowerCase().includes(q) || (ev.description || '').toLowerCase().includes(q))
-    .sort(byStart);
+const eventsOf = yearly => mapEvents.filter(ev => isYearly(ev) === yearly);
+
+// Events (one-off or yearly) that pass that list's type filter and search box.
+function listedEvents(yearly) {
+  const q = (yearly ? yearlySearch : eventSearch).trim().toLowerCase();
+  const hidden = yearly ? hiddenYearlyTypes : hiddenEventTypes;
+  return eventsOf(yearly)
+    .filter(ev => !hidden.has(eventTypeKey(ev)))
+    .filter(ev => !q || [ev.title, ev.description, ev.yearly_when].some(v => (v || '').toLowerCase().includes(q)))
+    .sort(yearly ? byTitle : byStart);
 }
 
-function eventListHtml() {
+function eventListHtml(yearly) {
   if (eventsError) return '<div class="mp-empty" style="color:#a33">Could not load events: ' + esc(eventsError) + '<br>Have you run <code>migration-004</code>?</div>';
-  const list = listedEvents();
-  if (list.length) return list.map(eventRowHtml).join('');
-  return '<div class="mp-empty">' + (mapEvents.length ? 'No events match.' : 'No events yet. Choose Edit, then Add event.') + '</div>';
+  const list = listedEvents(yearly);
+  const allOff = yearly && yearlyOn.size ? '<button type="button" class="mp-btn mv-alloff" onclick="allYearlyOff()">All off (' + yearlyOn.size + ' on)</button>' : '';
+  if (list.length) return allOff + list.map(yearly ? yearlyRowHtml : eventRowHtml).join('');
+  return allOff + '<div class="mp-empty">' + (eventsOf(yearly).length ? 'No events match.'
+    : yearly ? 'No yearly events yet. Choose Edit, then Add event, and tick "Happens every year".' : 'No events yet. Choose Edit, then Add event.') + '</div>';
 }
 
 // An event clicked in the search panel. On phones the panel covers the map, so close it.
@@ -1571,23 +1684,24 @@ const countText = (shown, total) => shown === total ? String(total) : shown + ' 
 
 function renderList() {          // only the rows and counts, so the search box keeps focus
   const rows = $('pin-rows');
-  rows.innerHTML = listMode === 'events' ? eventListHtml() : pinRowsHtml();
+  rows.innerHTML = listMode === 'pins' ? pinRowsHtml() : eventListHtml(listMode === 'yearly');
   $('pin-count').textContent = countText(listedPins().length, pins.length);
-  $('event-count').textContent = countText(listedEvents().length, mapEvents.length);
+  $('event-count').textContent = countText(listedEvents(false).length, eventsOf(false).length);
+  $('yearly-count').textContent = countText(listedEvents(true).length, eventsOf(true).length);
 }
 
 function onListSearch(v) {
-  if (listMode === 'events') eventSearch = v; else pinSearch = v;
+  if (listMode === 'events') eventSearch = v; else if (listMode === 'yearly') yearlySearch = v; else pinSearch = v;
   renderList();
 }
 
-// Flip the search box, type chips and list between pins and events. Each side keeps its own search and filter.
+// Flip the search box, type chips and list between pins, events and yearly events. Each keeps its own search and filter.
 function setListMode(mode) {
   listMode = mode;
   const input = $('pin-search');
-  input.value = mode === 'events' ? eventSearch : pinSearch;
-  input.placeholder = mode === 'events' ? 'Search events…' : 'Search pins…';
-  ['pins', 'events'].forEach(m => {
+  input.value = mode === 'events' ? eventSearch : mode === 'yearly' ? yearlySearch : pinSearch;
+  input.placeholder = mode === 'events' ? 'Search events…' : mode === 'yearly' ? 'Search yearly events…' : 'Search pins…';
+  ['pins', 'events', 'yearly'].forEach(m => {
     $('seg-' + m).classList.toggle('on', m === mode);
     $('seg-' + m).setAttribute('aria-pressed', String(m === mode));
   });
@@ -1596,11 +1710,14 @@ function setListMode(mode) {
 }
 
 // ─── Type filter chips ───────────────────────────────────────────────────────
+// The set of types switched off in whichever list is showing.
+const hiddenForList = () => listMode === 'events' ? hiddenEventTypes : listMode === 'yearly' ? hiddenYearlyTypes : hiddenTypes;
+
 function renderFilters() {
   const el = $('mv-filters');
-  const events = listMode === 'events';
-  const items = events ? mapEvents.map(eventTypeKey) : pins.map(p => p.pin_type);
-  const hidden = events ? hiddenEventTypes : hiddenTypes;
+  const events = listMode !== 'pins';
+  const items = events ? eventsOf(listMode === 'yearly').map(eventTypeKey) : pins.map(p => p.pin_type);
+  const hidden = hiddenForList();
   const defs = events ? { ...EVENT_TYPES, none: { label: 'No type', color: '#cfc3a8' } } : PIN_TYPES;
   const counts = {};
   items.forEach(t => { counts[t] = (counts[t] || 0) + 1; });
@@ -1617,11 +1734,11 @@ function renderFilters() {
 // Filtering only redraws the chips, markers and lists, never the drawer, so a half-filled form is left alone.
 function refreshFilters() { renderFilters(); applyFilters(); applyTimeView(); }
 function toggleType(t) {
-  const hidden = listMode === 'events' ? hiddenEventTypes : hiddenTypes;
+  const hidden = hiddenForList();
   if (hidden.has(t)) hidden.delete(t); else hidden.add(t);
   refreshFilters();
 }
-function clearTypeFilter() { (listMode === 'events' ? hiddenEventTypes : hiddenTypes).clear(); refreshFilters(); }
+function clearTypeFilter() { hiddenForList().clear(); refreshFilters(); }
 
 // Hide/show map markers. A pin you are selecting or editing always stays visible.
 function applyFilters() {
