@@ -218,7 +218,7 @@
     /* text labels: one SVG laid over the image, so lettering grows and shrinks with the map */
     .map-labels { pointer-events: none; overflow: visible; }
     .map-label { pointer-events: visiblePainted; cursor: pointer; font-family: var(--font-display); font-weight: 700;
-      -webkit-user-select: none; user-select: none; }
+      text-rendering: geometricPrecision; -webkit-user-select: none; user-select: none; }
     .map-label.off { opacity: .4; }                      /* outside the year, shown only while selected or editing labels */
     .map-label.empty text { opacity: .5; }
     .map-label.editable { cursor: move; }
@@ -2187,11 +2187,13 @@ function labelHtml(l) {
     (range ? '<div class="pv-when">' + ic('clock') + ' Named: ' + esc(range) + '</div>' : '') + state +
     (l.description ? '<div class="pv-desc">' + esc(l.description) + '</div>' : '<div class="mp-hint" style="margin-bottom:1rem">No description yet.</div>') +
     childLinkHtml(l) +
-    '<div class="pv-actions"><button class="mp-btn mp-btn-primary" onclick="beginLabelForm(\'edit\', labels.find(l => l.id === selectedLabelId))">Edit</button></div>';
+    '<div class="pv-actions"><button class="mp-btn mp-btn-primary" onclick="editSelectedLabel()">Edit</button></div>';
 }
+// Not written inline: inside a button's onclick, `labels` means the button's own <label> list.
+const editSelectedLabel = () => beginLabelForm('edit', labels.find(l => l.id === selectedLabelId));
 
 // A new label starts about 22px tall at the zoom you are looking at.
-const defaultLabelSize = () => Math.round(Math.min(0.15, Math.max(0.008, 22 / Math.pow(2, lmap.getZoom()) / currentMap.image_width)) * 1000) / 1000;
+const defaultLabelSize = () => Math.round(Math.min(0.15, Math.max(0.002, 22 / Math.pow(2, lmap.getZoom()) / currentMap.image_width)) * 1000) / 1000;
 
 function beginLabelForm(mode, data) {
   if (!lmap || formOpen() || labelsError || !data) return;
@@ -2211,7 +2213,7 @@ function beginLabelForm(mode, data) {
 
 // [field, label, min, max, slider value from stored value, stored value from slider, readout]
 const LABEL_SLIDERS = [
-  ['size',     'Size',           8,    150, v => Math.round(v * 1000), n => n / 1000, n => n],
+  ['size',     'Size',           2,    150, v => Math.round(v * 1000), n => n / 1000, n => n],
   ['spacing',  'Letter spacing', 0,    100, v => Math.round(v * 100),  n => n / 100,  n => n],
   ['rotation', 'Rotation',       -180, 180, v => v,                    n => n,        n => n + '°'],
   ['curve',    'Curve',          -100, 100, v => v,                    n => n,        n => n],
