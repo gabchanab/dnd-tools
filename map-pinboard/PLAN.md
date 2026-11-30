@@ -35,6 +35,7 @@ See [`schema.sql`](schema.sql) for the full, runnable version.
   `distance_unit`).
 - **`map_pins`** — `map_id`, `x`/`y`, `title`, `pin_type`, `description`,
   `child_map_id`.
+- **`map_labels`** — lettering naming regions (see the Text labels section).
 - **`map_events`** / **`map_event_pins`** — per-map events with start/end years
   and their many-to-many links to pins (see the Year view section).
 - **`map_pin_events`** — join table `(pin_id, event_id)` (primary key on the
@@ -196,17 +197,23 @@ dropdown, or say an event selection fades other pins, this section wins.
   A year the event was not held in greys its row; its switch still works.
 - Needs [`migration-006-arcane-and-yearly.sql`](migration-006-arcane-and-yearly.sql).
 
-## Next: text labels (agreed, not built)
+## Text labels (✅ done)
 
 Lettering placed on the map to name regions, separate from pins.
 
-- Edit → Add label, click the map, type. Size, rotation, spacing, colour, curve.
-- Grows and shrinks with the map, as if written on it.
-- Optional start/end years. In the Year view labels outside their years are
-  hidden (not faded); "Show all" shows only labels with no end year; edit mode
-  shows all.
-- Draggable only in label edit mode. Clicking opens a description, and a label
-  can open a nested map. Not in the search panel for now.
+- **Edit → Add label**, click the map, type. Colour (six, each with a contrasting
+  halo), size, letter spacing, rotation and curve, previewed live.
+- Drawn into one SVG laid over the image (`L.svgOverlay`), so they grow and
+  shrink with the map. Size is stored as a fraction of the image width.
+- Optional "Named from" / "Until" years. In the Year view labels outside their
+  years are hidden (not faded); with the year view off only labels with no
+  "Until" year show.
+- **Edit → Edit labels** shows every label (past ones faded), lets you drag them
+  and opens the form on click. They can't be dragged otherwise, except the one
+  whose form is open.
+- Clicking opens the details (description, years, "Open map"). Not in the search
+  panel; not linked to events.
+- Needs [`migration-007-map-labels.sql`](migration-007-map-labels.sql).
 
 ## Phases
 
