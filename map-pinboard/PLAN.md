@@ -87,15 +87,15 @@ size on zoom, so no counter-scaling code is needed.
   copy (`grid-<time>.<ext>`, path in `maps.grid_image_path`). A **Grid** button
   beside Edit toggles it as a second `imageOverlay` (zIndex 2, under labels and
   pins) and remembers the choice in `maps.grid_enabled`. No migration needed.
-- **Not built yet:** calibration, hover/click highlight, path and distance below.
-- **Calibration (one-time per map):** the user picks orientation (pointy/flat),
-  clicks the centres of two adjacent hexes (gives size and rotation-free
-  origin), and enters "1 hex = N miles". Saved to the `grid_*` columns.
-- **Measure tool:** click point A, click point B. Convert each pixel position to
-  hex cube coordinates, then `distance = max(|dq|, |dr|, |ds|)` hexes, times
-  `distance_per_hex`. Show a line plus a "4 hexes ≈ 24 miles" label.
-- **Optional:** highlight the hex under the cursor (draw one hexagon polygon
-  from the calibration maths) to confirm calibration is correct.
+- **Calibration (✅ done, flat-topped only):** Edit → Calibrate grid. Click the centre of a
+  hex, a touching hex, and a far-away hex; the app fits hex size and origin to those
+  three points, draws a red outline to check, and asks for miles per hex (e.g. 60).
+  Saved to `grid_orientation`/`grid_hex_size_px`/`grid_origin_*_px`/`distance_per_hex`.
+- **Measure tool (✅ done):** the **Measure** button appears once calibrated. Hover
+  highlights a hex; clicks (or pins) add numbered waypoints; the hexes between are
+  filled in along straight lines. Shows hexes, miles, and time on foot (24 mi/day) and
+  on horseback (48 mi/day, `PACE` in the code). Routes are not saved.
+- **Not built:** saved routes, terrain costs, editable paces, pointy-topped grids.
 
 ## Pin dates, map events & "Year view" (Phase 3b, ✅ done — redesigned)
 

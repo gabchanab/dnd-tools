@@ -126,6 +126,25 @@
     .mv-edit-btn { cursor: pointer; padding: 7px 14px; font-size: .9rem; color: var(--gold-dim); font-weight: 600; }
     .mv-edit-btn.mp-btn-active { background: #f0dcae; }
     .mv-edit-row { display: flex; align-items: center; gap: 8px; }
+    /* hex measuring */
+    .hex-layer { pointer-events: none; overflow: visible; }
+    .hex-layer * { vector-effect: non-scaling-stroke; }
+    .hx-preview { fill: none; stroke: #d4202a; stroke-width: 1.2px; opacity: .85; }
+    .hx-step { fill: rgba(217,165,32,.28); stroke: #b88710; stroke-width: 1.5px; }
+    .hx-way { fill: rgba(217,165,32,.55); stroke: #8a5d00; stroke-width: 2.5px; }
+    .hx-hover { fill: rgba(255,255,255,.22); stroke: #fff; stroke-width: 2.5px; }
+    .hx-line { fill: none; stroke: #6b1a1a; stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; }
+    .hx-ghost { fill: none; stroke: #6b1a1a; stroke-width: 2px; stroke-dasharray: 6 6; opacity: .7; }
+    .hx-pt { fill: #d4202a; stroke: #fff; stroke-width: 1.5px; }
+    .hx-num { font-family: var(--font-heading); font-weight: 700; fill: #fff; stroke: #4a2c00; stroke-width: 3px; paint-order: stroke; text-anchor: middle; dominant-baseline: central; vector-effect: none; }
+    .mv-hex { top: 10px; left: 50%; transform: translateX(-50%); z-index: 1200; width: 400px; max-width: calc(100% - 20px); box-sizing: border-box; padding: 10px 14px; font-size: .84rem; color: var(--text-mid); }
+    .mv-hex .hx-title { font-family: var(--font-heading); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-dim); margin-bottom: .35rem; }
+    .mv-hex .hx-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: .4rem 0; }
+    .mv-hex .hx-stats b { color: var(--text); font-size: 1rem; }
+    .mv-hex .hx-btns { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }
+    .mv-hex .hx-btns .mp-btn { padding: 5px 12px; }
+    .mv-hex input[type=number] { width: 7rem; font-family: var(--font-body); font-size: .85rem; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-mid); background: var(--bg-inset); color: var(--text); }
+    .mv-hex .hx-warn { color: #a33; margin: .35rem 0; }
     .mv-edit-menu { display: flex; flex-direction: column; padding: 4px; min-width: 175px; }
     .mv-menu-item { display: flex; align-items: center; gap: .55rem; border: 0; background: transparent; cursor: pointer; padding: 8px 10px;
       border-radius: 6px; font-family: var(--font-body); font-size: .88rem; color: var(--text); text-align: left; }
@@ -336,11 +355,13 @@
 
   <div class="mv-float mv-banner" id="mv-banner" hidden><span id="banner-text"></span><button type="button" class="mp-btn" id="banner-btn" onclick="onBannerButton()">Cancel</button></div>
   <div class="mv-float mv-notice" id="mv-notice" hidden></div>
+  <div class="mv-float mv-hex" id="mv-hex" hidden></div>
 
   <div class="mv-edit">
     <div class="mv-edit-row">
       <button type="button" class="mv-float mv-edit-btn" id="edit-btn" onclick="toggleEditMenu()" aria-expanded="false"><i class="ti ti-edit" aria-hidden="true"></i> Edit</button>
       <button type="button" class="mv-float mv-edit-btn" id="grid-btn" onclick="toggleGrid()" aria-pressed="false" title="Show or hide the hex grid" hidden><i class="ti ti-hexagons" aria-hidden="true"></i> Grid</button>
+      <button type="button" class="mv-float mv-edit-btn" id="measure-btn" onclick="toggleMeasure()" aria-pressed="false" title="Measure a route across the hex grid" hidden><i class="ti ti-ruler-2" aria-hidden="true"></i> Measure</button>
     </div>
     <div class="mv-float mv-edit-menu" id="edit-menu" hidden>
       <button type="button" class="mv-menu-item" id="add-pin-btn" onclick="toggleEditMenu(false); toggleAddMode()"><i class="ti ti-map-pin-plus" aria-hidden="true"></i> Add pin</button>
@@ -350,6 +371,7 @@
       <button type="button" class="mv-menu-item" id="rename-btn" onclick="toggleEditMenu(false); startRename()"><i class="ti ti-cursor-text" aria-hidden="true"></i> Rename map</button>
       <button type="button" class="mv-menu-item" id="replace-btn" onclick="toggleEditMenu(false); $('replace-file').click()" title="Swap in a new image for this map; pins keep their relative positions"><i class="ti ti-photo" aria-hidden="true"></i> Replace image</button>
       <button type="button" class="mv-menu-item" id="grid-add-btn" onclick="toggleEditMenu(false); $('grid-file').click()" title="The same map with the hex grid drawn on it, the same size as the plain image"><i class="ti ti-hexagons" aria-hidden="true"></i> <span id="grid-add-text">Add grid image</span></button>
+      <button type="button" class="mv-menu-item" id="calibrate-btn" onclick="toggleEditMenu(false); startCalibrate()" title="Teach the map where the hexes are and how many miles one hex is, so routes can be measured"><i class="ti ti-ruler-measure" aria-hidden="true"></i> <span id="calibrate-text">Calibrate grid</span></button>
       <button type="button" class="mv-menu-item" id="grid-remove-btn" onclick="toggleEditMenu(false); removeGridImage()" hidden><i class="ti ti-hexagon-off" aria-hidden="true"></i> Remove grid image</button>
     </div>
   </div>
@@ -441,6 +463,11 @@ let labels = [];              // label rows for currentMap
 let gridLayer = null;          // the gridded copy of the map, laid exactly over the plain image
 let gridUrl = null;            // its signed URL, fetched the first time it is needed
 let gridOn = false;            // is the grid showing right now
+let hexSvg = null;             // overlay that draws the calibration outline, the hovered hex and the measured route
+let calib = null;              // grid calibration in progress: { step: 1..3 clicking, 4 = confirm, pts, cal, note }
+let measuring = false;         // the route measuring tool is on
+let hexPath = [];              // the waypoints clicked so far, as hex coordinates { q, r }
+let hexHover = null;           // the hex under the mouse while measuring
 let labelSvg = null;          // the <svg> overlay they are drawn into
 let selectedLabelId = null;   // label whose details are open
 let labelMode = false;        // "Edit labels": labels can be dragged, and a click edits
@@ -935,7 +962,8 @@ function destroyMapView() {
   hiddenYearlyTypes = new Set(); yearlySearch = ''; yearlyOn = new Set();
   mapEvents = []; selectedEventId = null; evForm = null; eventsError = null; yearJump = null;
   childLinks = [];
-  gridLayer = null; gridUrl = null; gridOn = false; $('grid-btn').hidden = true;
+  gridLayer = null; gridUrl = null; gridOn = false; $('grid-btn').hidden = true; $('measure-btn').hidden = true;
+  hexSvg = null; calib = null; measuring = false; hexPath = []; hexHover = null; $('mv-hex').hidden = true;
   labels = []; labelSvg = null; selectedLabelId = null; labelMode = false; addLabelMode = false; labelForm = null; labelsError = null; labelDrag = null;
   $('mv-filters').hidden = true; $('add-pin-btn').disabled = false;
   $('mv-time').hidden = true; updateBanner(); showNotice('');
@@ -957,18 +985,20 @@ function toggleEditMenu(open) {
   const menu = $('edit-menu');
   const show = open === undefined ? menu.hidden : open;
   if (show) {
-    $('add-pin-btn').disabled = !lmap || formOpen();
-    $('add-event-btn').disabled = !lmap || formOpen() || !!eventsError;
-    $('add-label-btn').disabled = !lmap || formOpen() || !!labelsError;
-    $('edit-labels-btn').disabled = !lmap || formOpen() || !!labelsError || (!labelMode && !labels.length);
+    $('add-pin-btn').disabled = !lmap || formOpen() || hexBusy();
+    $('add-event-btn').disabled = !lmap || formOpen() || !!eventsError || hexBusy();
+    $('add-label-btn').disabled = !lmap || formOpen() || !!labelsError || hexBusy();
+    $('edit-labels-btn').disabled = !lmap || formOpen() || hexBusy() || !!labelsError || (!labelMode && !labels.length);
     $('edit-labels-text').textContent = labelMode ? 'Done editing labels' : 'Edit labels';
     $('rename-btn').disabled = !currentMap;
-    $('replace-btn').disabled = !lmap || formOpen() || replacing;
+    $('replace-btn').disabled = !lmap || formOpen() || replacing || hexBusy();
     const hasGrid = !!(currentMap && currentMap.grid_image_path);
     $('grid-add-text').textContent = hasGrid ? 'Replace grid image' : 'Add grid image';
-    $('grid-add-btn').disabled = !lmap || formOpen() || replacing;
+    $('grid-add-btn').disabled = !lmap || formOpen() || replacing || hexBusy();
+    $('calibrate-btn').disabled = !lmap || formOpen() || replacing || hexBusy() || !hasGrid;
+    $('calibrate-text').textContent = gridCal() ? 'Recalibrate grid' : 'Calibrate grid';
     $('grid-remove-btn').hidden = !hasGrid;
-    $('grid-remove-btn').disabled = !lmap || formOpen() || replacing;
+    $('grid-remove-btn').disabled = !lmap || formOpen() || replacing || hexBusy();
   }
   menu.hidden = !show;
   $('edit-btn').setAttribute('aria-expanded', String(show));
@@ -1049,8 +1079,16 @@ async function openMap(id, token, focusPinId) {
   labelSvg.setAttribute('class', 'map-labels');
   L.svgOverlay(labelSvg, bounds, { interactive: false }).addTo(lmap);
   labelSvg.style.zIndex = 3;     // above the grid image (Leaflet only applies zIndex to image overlays)
+  hexSvg = document.createElementNS(SVGNS, 'svg');
+  hexSvg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  hexSvg.setAttribute('class', 'hex-layer');
+  L.svgOverlay(hexSvg, bounds, { interactive: false }).addTo(lmap);
+  hexSvg.style.zIndex = 4;
+  lmap.on('mousemove', onHexMove);
+  lmap.on('mouseout', () => { if (hexHover) { hexHover = null; drawHexes(); } });
   gridOn = !!(row.grid_image_path && row.grid_enabled);
   syncGrid();
+  syncMeasureBtn();
   // Open with the image covering the whole window; zooming out stops once the whole image is visible.
   const fitMap = () => {
     lmap.setMinZoom(-10);                                  // lift the floor so the true zooms can be computed
@@ -1135,7 +1173,7 @@ function addMarker(pin) {
   const mk = L.marker(toLatLng(pin), { icon: pinIcon(pin.pin_type, { selected: pin.id === selectedId, child: !!pin.child_map_id }), draggable: false, keyboard: false })
     .addTo(lmap)
     .bindTooltip(esc(pin.title), { direction: 'top', offset: tooltipOffset(pin.pin_type) });
-  mk.on('click', () => selectPin(pin.id));
+  mk.on('click', () => { if (measuring && !formOpen()) hexClick(mk.getLatLng()); else selectPin(pin.id); });   // measuring: a pin is a place to route to
   mk.on('dragend', () => onDragEnd(pin.id, mk));
   markers.set(pin.id, mk);
   return mk;
@@ -1189,15 +1227,17 @@ function setAddMode(on) {
 // The banner at the top of the map says what a click will do right now.
 function updateBanner() {
   const text = addMode ? 'Click the map to place the pin' : addLabelMode ? 'Click the map to place the label'
+    : calib && calib.step <= 3 ? CAL_TEXT[calib.step - 1]
     : labelMode && !labelForm ? 'Drag a label to move it, or click it to edit' : '';
   $('mv-banner').hidden = !text;
   $('banner-text').textContent = text;
-  $('banner-btn').textContent = addMode || addLabelMode ? 'Cancel' : 'Done';
-  $('map').classList.toggle('adding', addMode || addLabelMode);
+  $('banner-btn').textContent = addMode || addLabelMode || calib ? 'Cancel' : 'Done';
+  $('map').classList.toggle('adding', addMode || addLabelMode || !!calib || measuring);
 }
 function onBannerButton() {
   if (addMode) setAddMode(false);
   else if (addLabelMode) setAddLabelMode(false);
+  else if (calib) cancelCalib();
   else setLabelMode(false);
 }
 
@@ -1208,6 +1248,7 @@ function toggleAddMode() {
 }
 
 function onMapClick(e) {
+  if (calib || measuring) { if (!formOpen()) hexClick(e.latlng); return; }
   if (addLabelMode) {
     const f = toFrac(e.latlng);
     if (f.x < 0 || f.x > 1 || f.y < 0 || f.y > 1) return;
@@ -1997,6 +2038,250 @@ async function removeGridImage() {
   if (currentMap && currentMap.id === mapId) applyGridPath(null);
 }
 
+// ─── Hex measuring ───────────────────────────────────────────────────────────
+// The grid is a picture, so the app has to be taught where the hexes are (calibration). After that any click
+// can be turned into a hex, and a route is counted in hexes and converted to miles and travel time.
+// Everything here works in image pixels (x across, y down). Hexes are flat-topped, addressed by axial (q, r).
+const SQ3 = Math.sqrt(3);
+const PACE = { foot: 24, horse: 48 };       // miles per day, for 8 hours of travel
+const CAL_TEXT = ['Calibrating, 1 of 3: click the centre of any hex',
+                  'Calibrating, 2 of 3: click the centre of a hex touching it',
+                  'Calibrating, 3 of 3: click the centre of a hex far away, near the opposite side of the map'];
+const hexBusy = () => !!calib || measuring;
+
+function gridCal() {          // the saved calibration, or null if the grid hasn't been calibrated
+  const m = currentMap;
+  if (!m || m.grid_orientation !== 'flat' || !(+m.grid_hex_size_px > 0) || m.grid_origin_x_px == null || m.grid_origin_y_px == null || !(+m.distance_per_hex > 0)) return null;
+  return { size: +m.grid_hex_size_px, ox: +m.grid_origin_x_px, oy: +m.grid_origin_y_px, per: +m.distance_per_hex, unit: m.distance_unit || 'miles' };
+}
+const hexPx = (c, h) => ({ x: c.ox + c.size * 1.5 * h.q, y: c.oy + c.size * SQ3 * (h.r + h.q / 2) });
+function hexRound(q, r) {
+  const x = q, z = r, y = -x - z;
+  let rx = Math.round(x), ry = Math.round(y), rz = Math.round(z);
+  const dx = Math.abs(rx - x), dy = Math.abs(ry - y), dz = Math.abs(rz - z);
+  if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry;
+  return { q: rx + 0, r: rz + 0 };
+}
+function pxHex(c, x, y) {
+  const dx = (x - c.ox) / c.size, dy = (y - c.oy) / c.size;
+  return hexRound(2 / 3 * dx, -dx / 3 + SQ3 / 3 * dy);
+}
+const hexDist = (a, b) => { const dq = a.q - b.q, dr = a.r - b.r; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; };
+function hexLine(a, b) {      // the hexes on the straight line from a to b, both included
+  const n = hexDist(a, b), out = [];
+  for (let i = 0; i <= n; i++) { const t = n ? i / n : 0; out.push(hexRound(a.q + (b.q - a.q) * t + 1e-6, a.r + (b.r - a.r) * t + 2e-6)); }
+  return out;
+}
+function hexCorners(c, h) {
+  const ctr = hexPx(c, h), pts = [];
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; pts.push([ctr.x + c.size * Math.cos(a), ctr.y + c.size * Math.sin(a)]); }
+  return pts;
+}
+const polyPoints = pts => pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+const hexKey = h => h.q + ',' + h.r;
+function routeHexes() {       // every hex along the route, start to end
+  const out = [];
+  for (let i = 0; i < hexPath.length; i++) {
+    if (i === 0) { out.push(hexPath[0]); continue; }
+    hexLine(hexPath[i - 1], hexPath[i]).slice(1).forEach(h => out.push(h));
+  }
+  return out;
+}
+
+// Work out the grid from three clicked hex centres: A, a neighbour B, and a far-away C. A is hex (0,0); B and C
+// are rounded to whole hexes, then size and origin are fitted to all three, which keeps a slightly-off click small.
+function solveCal(pts) {
+  const [a, b, c] = pts;
+  const rough = { size: Math.hypot(b.x - a.x, b.y - a.y) / SQ3, ox: a.x, oy: a.y };
+  if (rough.size < 2) return { error: 'The first two clicks are almost on top of each other. Click the centres of two different, touching hexes.' };
+  const hb = pxHex(rough, b.x, b.y), hc = pxHex(rough, c.x, c.y);
+  if (hexDist({ q: 0, r: 0 }, hb) !== 1) return { error: 'The second click should be on a hex touching the first one.' };
+  const hexes = [{ q: 0, r: 0 }, hb, hc];
+  const us = hexes.map(h => ({ x: 1.5 * h.q, y: SQ3 * (h.r + h.q / 2) }));
+  const mu = { x: (us[0].x + us[1].x + us[2].x) / 3, y: (us[0].y + us[1].y + us[2].y) / 3 };
+  const mp = { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
+  let num = 0, den = 0;
+  pts.forEach((p, i) => { const ux = us[i].x - mu.x, uy = us[i].y - mu.y; num += ux * (p.x - mp.x) + uy * (p.y - mp.y); den += ux * ux + uy * uy; });
+  if (den < 1e-9) return { error: 'Those clicks are not far enough apart.' };
+  const size = num / den;
+  const cal = { size, ox: mp.x - size * mu.x, oy: mp.y - size * mu.y };
+  let worst = 0;
+  pts.forEach((p, i) => { worst = Math.max(worst, Math.hypot(p.x - (cal.ox + size * us[i].x), p.y - (cal.oy + size * us[i].y)) / size); });
+  cal.off = worst;
+  cal.near = hexDist({ q: 0, r: 0 }, hc) < 3;
+  return { cal };
+}
+
+function startCalibrate() {
+  if (!lmap || formOpen() || hexBusy() || !currentMap.grid_image_path) return;
+  setAddMode(false); setAddLabelMode(false); if (labelMode) setLabelMode(false);
+  calib = { step: 1, pts: [], cal: null, note: '' };
+  if (!gridOn) { gridOn = true; syncGrid(); }     // the grid has to be visible to click its hexes
+  syncMeasureBtn(); updateBanner(); renderHexCard(); drawHexes();
+}
+function cancelCalib() {
+  calib = null;
+  syncMeasureBtn(); updateBanner(); renderHexCard(); drawHexes();
+}
+function redoCalib() {
+  calib = { step: 1, pts: [], cal: null, note: '' };
+  updateBanner(); renderHexCard(); drawHexes();
+}
+
+function hexClick(latlng) {
+  const x = latlng.lng, y = currentMap.image_height - latlng.lat;
+  if (x < 0 || y < 0 || x > currentMap.image_width || y > currentMap.image_height) return;     // outside the image
+  if (calib) {
+    if (calib.step > 3) return;
+    calib.note = '';
+    calib.pts.push({ x, y });
+    calib.step++;
+    if (calib.step === 4) {
+      const r = solveCal(calib.pts);
+      if (r.error) { calib.pts = []; calib.step = 1; calib.note = r.error; }
+      else calib.cal = r.cal;
+    }
+    updateBanner(); renderHexCard(); drawHexes();
+    return;
+  }
+  const c = gridCal();
+  if (!measuring || !c) return;
+  const h = pxHex(c, x, y);
+  if (hexPath.length && hexKey(hexPath[hexPath.length - 1]) === hexKey(h)) return;
+  hexPath.push(h);
+  renderHexCard(); drawHexes();
+}
+
+function onHexMove(e) {
+  if (!measuring || formOpen()) return;
+  const c = gridCal(); if (!c) return;
+  const x = e.latlng.lng, y = currentMap.image_height - e.latlng.lat;
+  const inside = x >= 0 && y >= 0 && x <= currentMap.image_width && y <= currentMap.image_height;
+  const h = inside ? pxHex(c, x, y) : null;
+  if ((h && hexHover && hexKey(h) === hexKey(hexHover)) || (!h && !hexHover)) return;
+  hexHover = h;
+  drawHexes();
+}
+
+function syncMeasureBtn() {
+  const b = $('measure-btn');
+  b.hidden = !gridCal();
+  b.setAttribute('aria-pressed', String(measuring));
+  b.classList.toggle('mp-btn-active', measuring);
+}
+function toggleMeasure() {
+  if (measuring) return endMeasure();
+  if (!lmap || formOpen() || calib || !gridCal()) return;
+  setAddMode(false); setAddLabelMode(false); if (labelMode) setLabelMode(false);
+  measuring = true; hexPath = []; hexHover = null;
+  syncMeasureBtn(); updateBanner(); renderHexCard(); drawHexes();
+}
+function endMeasure() {
+  measuring = false; hexPath = []; hexHover = null;
+  syncMeasureBtn(); updateBanner(); renderHexCard(); drawHexes();
+}
+function undoHex() { hexPath.pop(); renderHexCard(); drawHexes(); }
+function clearHexes() { hexPath = []; renderHexCard(); drawHexes(); }
+
+function fmtTravel(miles, perDay) {
+  const days = miles / perDay;
+  if (days < 1) { const hrs = Math.max(0.5, Math.round(days * 8 * 2) / 2); return hrs + (hrs === 1 ? ' hour' : ' hours'); }
+  const d = Math.round(days * 10) / 10;
+  return d + (d === 1 ? ' day' : ' days');
+}
+const fmtNum = n => (Math.round(n * 100) / 100).toLocaleString();
+
+function renderHexCard() {
+  const el = $('mv-hex');
+  let html = '';
+  if (calib && calib.step === 4) {
+    const c = calib.cal;
+    const warn = [];
+    if (c.off > 0.2) warn.push('Your clicks do not sit on a regular, upright flat-topped grid (off by ' + Math.round(c.off * 100) + '% of a hex). Redo them, aiming for the middle of each hex.');
+    if (c.near) warn.push('The third hex was close to the first, so the fit is rough. Redoing it with a far-away hex is more accurate.');
+    html = '<div class="hx-title">Check the red outline</div>' +
+      '<div>It should sit exactly on your grid, everywhere on the map. If it drifts, choose Redo.</div>' +
+      warn.map(w => '<div class="hx-warn">' + esc(w) + '</div>').join('') +
+      '<div class="mp-form-row" style="margin:.6rem 0 0"><div class="mp-form-field"><label for="hx-miles">Miles across one hex</label>' +
+      '<input type="number" id="hx-miles" min="0.01" step="any" value="' + esc(gridCal() ? gridCal().per : 60) + '" onkeydown="if(event.key===\'Enter\')saveCalibration()"></div></div>' +
+      '<div class="mp-status err" id="hx-status"></div>' +
+      '<div class="hx-btns"><button type="button" class="mp-btn mp-btn-primary" onclick="saveCalibration()">Save</button>' +
+      '<button type="button" class="mp-btn" onclick="redoCalib()">Redo</button>' +
+      '<button type="button" class="mp-btn" onclick="cancelCalib()">Cancel</button></div>';
+  } else if (calib) {
+    html = calib.note ? '<div class="hx-warn">' + esc(calib.note) + '</div>' : '';
+  } else if (measuring) {
+    const c = gridCal();
+    const route = routeHexes();
+    const steps = Math.max(0, route.length - 1);
+    html = '<div class="hx-title">Measure a route</div>';
+    if (hexPath.length < 2) {
+      html += '<div>' + (hexPath.length ? 'Now click the next place on the route.' : 'Click a hex to start, then click each place the route passes through. Pins work too.') + '</div>';
+    } else {
+      const miles = steps * c.per;
+      html += '<div class="hx-stats"><div><b>' + steps + '</b> ' + (steps === 1 ? 'hex' : 'hexes') + '</div><div><b>≈ ' + fmtNum(miles) + '</b> ' + esc(c.unit) + '</div>' +
+        '<div>' + ic('walk') + ' On foot: <b>' + fmtTravel(miles, PACE.foot) + '</b></div><div>' + ic('horse') + ' On horse: <b>' + fmtTravel(miles, PACE.horse) + '</b></div></div>' +
+        '<div class="mp-hint">8 hours of travel a day: ' + PACE.foot + ' miles on foot, ' + PACE.horse + ' on horseback. Straight-line routes; terrain is not counted.</div>';
+    }
+    html += '<div class="hx-btns"><button type="button" class="mp-btn" onclick="undoHex()"' + (hexPath.length ? '' : ' disabled') + '>Undo</button>' +
+      '<button type="button" class="mp-btn" onclick="clearHexes()"' + (hexPath.length ? '' : ' disabled') + '>Clear</button>' +
+      '<button type="button" class="mp-btn mp-btn-primary" onclick="endMeasure()">Done</button></div>';
+  }
+  el.innerHTML = html;
+  el.hidden = !html;
+}
+
+async function saveCalibration() {
+  if (!calib || !calib.cal) return;
+  const st = $('hx-status');
+  const per = parseFloat($('hx-miles').value);
+  if (!(per > 0)) return setStatus(st, 'Enter how many miles one hex is.', true);
+  const c = calib.cal, r3 = n => Math.round(n * 1000) / 1000;
+  const patch = { grid_orientation: 'flat', grid_hex_size_px: r3(c.size), grid_origin_x_px: r3(c.ox), grid_origin_y_px: r3(c.oy), distance_per_hex: per, distance_unit: 'miles' };
+  const { error } = await supabase.from('maps').update(patch).eq('id', currentMap.id);
+  if (error) return setStatus(st, 'Could not save: ' + error.message, true);
+  Object.assign(currentMap, patch);
+  const m = maps.find(x => x.id === currentMap.id); if (m) Object.assign(m, patch);
+  calib = null;
+  syncMeasureBtn(); updateBanner(); renderHexCard(); drawHexes();
+}
+
+function drawHexes() {
+  if (!hexSvg) return;
+  const W = currentMap.image_width, H = currentMap.image_height;
+  let h = '';
+  if (calib) {
+    const r = Math.max(3, W * 0.004);
+    calib.pts.forEach(p => { h += '<circle class="hx-pt" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r.toFixed(1) + '"/>'; });
+    const c = calib.cal;
+    if (c) {                      // the outline of every hex the fit predicts, to check it against the grid image
+      const q0 = Math.ceil((-c.size - c.ox) / (1.5 * c.size)), q1 = Math.floor((W + c.size - c.ox) / (1.5 * c.size));
+      let d = '', n = 0;
+      for (let q = q0; q <= q1 && n < 30000; q++) {
+        const r0 = Math.ceil((-c.size - c.oy) / (SQ3 * c.size) - q / 2), r1 = Math.floor((H + c.size - c.oy) / (SQ3 * c.size) - q / 2);
+        for (let rr = r0; rr <= r1 && n < 30000; rr++, n++) d += 'M' + polyPoints(hexCorners(c, { q, r: rr })).replace(/ /g, 'L') + 'Z';
+      }
+      h += '<path class="hx-preview" d="' + d + '"/>';
+    }
+  } else if (measuring) {
+    const c = gridCal();
+    if (c) {
+      routeHexes().forEach(x => { h += '<polygon class="hx-step" points="' + polyPoints(hexCorners(c, x)) + '"/>'; });
+      hexPath.forEach((x, i) => {
+        const ctr = hexPx(c, x);
+        h += '<polygon class="hx-way" points="' + polyPoints(hexCorners(c, x)) + '"/>' +
+             '<text class="hx-num" x="' + ctr.x.toFixed(1) + '" y="' + ctr.y.toFixed(1) + '" font-size="' + (c.size * 0.55).toFixed(1) + '">' + (i + 1) + '</text>';
+      });
+      if (hexPath.length > 1) h += '<polyline class="hx-line" points="' + polyPoints(hexPath.map(x => { const p = hexPx(c, x); return [p.x, p.y]; })) + '"/>';
+      if (hexHover) {
+        if (hexPath.length) { const a = hexPx(c, hexPath[hexPath.length - 1]), b = hexPx(c, hexHover); h += '<polyline class="hx-ghost" points="' + polyPoints([[a.x, a.y], [b.x, b.y]]) + '"/>'; }
+        h += '<polygon class="hx-hover" points="' + polyPoints(hexCorners(c, hexHover)) + '"/>';
+      }
+    }
+  }
+  hexSvg.innerHTML = h;
+}
+
 // ─── Replace map image ───────────────────────────────────────────────────────
 async function replaceImage(input) {
   const file = input.files[0];
@@ -2444,6 +2729,8 @@ document.addEventListener('keydown', e => {
   if (!$('edit-menu').hidden) toggleEditMenu(false);
   else if (addMode) setAddMode(false);
   else if (addLabelMode) setAddLabelMode(false);
+  else if (calib) cancelCalib();
+  else if (measuring) endMeasure();
   else if (formOpen() || selectedId || selectedLabelId || selectedEventId) closePanel();
   else if (labelMode) setLabelMode(false);
   else if (!$('pins-panel').hidden) togglePins(false);
