@@ -83,8 +83,11 @@ size on zoom, so no counter-scaling code is needed.
 
 ## Hex grid layer (phase 3)
 
-- **Look:** a toggle button adds/removes the gridded `imageOverlay`. Because the
-  two images are the same size, it lines up exactly.
+- **Look (✅ done):** Edit menu → Add/Replace/Remove grid image uploads the gridded
+  copy (`grid-<time>.<ext>`, path in `maps.grid_image_path`). A **Grid** button
+  beside Edit toggles it as a second `imageOverlay` (zIndex 2, under labels and
+  pins) and remembers the choice in `maps.grid_enabled`. No migration needed.
+- **Not built yet:** calibration, hover/click highlight, path and distance below.
 - **Calibration (one-time per map):** the user picks orientation (pointy/flat),
   clicks the centres of two adjacent hexes (gives size and rotation-free
   origin), and enters "1 hex = N miles". Saved to the `grid_*` columns.

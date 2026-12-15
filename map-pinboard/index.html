@@ -82,7 +82,7 @@
     .mv-left { position: absolute; top: 10px; left: 10px; bottom: 140px; width: 300px; z-index: 1050; display: flex; flex-direction: column;
       align-items: flex-start; gap: 8px; pointer-events: none; }
     .mv-left > * { pointer-events: auto; }
-    .mv-left > .mv-float, .mv-edit > .mv-float { position: relative; }
+    .mv-left > .mv-float, .mv-edit > .mv-float, .mv-edit-row > .mv-float { position: relative; }
     .mv-top { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: 6px 12px 6px 8px; max-width: 100%; box-sizing: border-box; }
     .mv-crumbs { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
     .mv-crumb-sep { color: var(--text-dim); font-size: .8rem; }
@@ -125,6 +125,7 @@
     .mv-edit { position: absolute; left: 10px; bottom: 84px; z-index: 1060; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 8px; }
     .mv-edit-btn { cursor: pointer; padding: 7px 14px; font-size: .9rem; color: var(--gold-dim); font-weight: 600; }
     .mv-edit-btn.mp-btn-active { background: #f0dcae; }
+    .mv-edit-row { display: flex; align-items: center; gap: 8px; }
     .mv-edit-menu { display: flex; flex-direction: column; padding: 4px; min-width: 175px; }
     .mv-menu-item { display: flex; align-items: center; gap: .55rem; border: 0; background: transparent; cursor: pointer; padding: 8px 10px;
       border-radius: 6px; font-family: var(--font-body); font-size: .88rem; color: var(--text); text-align: left; }
@@ -337,7 +338,10 @@
   <div class="mv-float mv-notice" id="mv-notice" hidden></div>
 
   <div class="mv-edit">
-    <button type="button" class="mv-float mv-edit-btn" id="edit-btn" onclick="toggleEditMenu()" aria-expanded="false"><i class="ti ti-edit" aria-hidden="true"></i> Edit</button>
+    <div class="mv-edit-row">
+      <button type="button" class="mv-float mv-edit-btn" id="edit-btn" onclick="toggleEditMenu()" aria-expanded="false"><i class="ti ti-edit" aria-hidden="true"></i> Edit</button>
+      <button type="button" class="mv-float mv-edit-btn" id="grid-btn" onclick="toggleGrid()" aria-pressed="false" title="Show or hide the hex grid" hidden><i class="ti ti-hexagons" aria-hidden="true"></i> Grid</button>
+    </div>
     <div class="mv-float mv-edit-menu" id="edit-menu" hidden>
       <button type="button" class="mv-menu-item" id="add-pin-btn" onclick="toggleEditMenu(false); toggleAddMode()"><i class="ti ti-map-pin-plus" aria-hidden="true"></i> Add pin</button>
       <button type="button" class="mv-menu-item" id="add-event-btn" onclick="toggleEditMenu(false); beginEventForm('new')"><i class="ti ti-flag-plus" aria-hidden="true"></i> Add event</button>
@@ -345,9 +349,12 @@
       <button type="button" class="mv-menu-item" id="edit-labels-btn" onclick="toggleEditMenu(false); setLabelMode(!labelMode)"><i class="ti ti-drag-drop" aria-hidden="true"></i> <span id="edit-labels-text">Edit labels</span></button>
       <button type="button" class="mv-menu-item" id="rename-btn" onclick="toggleEditMenu(false); startRename()"><i class="ti ti-cursor-text" aria-hidden="true"></i> Rename map</button>
       <button type="button" class="mv-menu-item" id="replace-btn" onclick="toggleEditMenu(false); $('replace-file').click()" title="Swap in a new image for this map; pins keep their relative positions"><i class="ti ti-photo" aria-hidden="true"></i> Replace image</button>
+      <button type="button" class="mv-menu-item" id="grid-add-btn" onclick="toggleEditMenu(false); $('grid-file').click()" title="The same map with the hex grid drawn on it, the same size as the plain image"><i class="ti ti-hexagons" aria-hidden="true"></i> <span id="grid-add-text">Add grid image</span></button>
+      <button type="button" class="mv-menu-item" id="grid-remove-btn" onclick="toggleEditMenu(false); removeGridImage()" hidden><i class="ti ti-hexagon-off" aria-hidden="true"></i> Remove grid image</button>
     </div>
   </div>
   <input type="file" id="replace-file" accept="image/png,image/jpeg,image/webp" hidden onchange="replaceImage(this)">
+  <input type="file" id="grid-file" accept="image/png,image/jpeg,image/webp" hidden onchange="setGridImage(this)">
 
   <div class="mv-float mv-time" id="mv-time" hidden></div>
   <aside class="mv-float mv-side" id="side-panel" hidden></aside>
@@ -431,6 +438,9 @@ let evForm = null;            // { mode:'new'|'edit', ev?, pinIds:[], tlId } whi
 let eventsError = null;       // error loading map events (e.g. migration 004 not run yet)
 // Text labels: lettering that names regions. Separate from pins.
 let labels = [];              // label rows for currentMap
+let gridLayer = null;          // the gridded copy of the map, laid exactly over the plain image
+let gridUrl = null;            // its signed URL, fetched the first time it is needed
+let gridOn = false;            // is the grid showing right now
 let labelSvg = null;          // the <svg> overlay they are drawn into
 let selectedLabelId = null;   // label whose details are open
 let labelMode = false;        // "Edit labels": labels can be dragged, and a click edits
@@ -925,6 +935,7 @@ function destroyMapView() {
   hiddenYearlyTypes = new Set(); yearlySearch = ''; yearlyOn = new Set();
   mapEvents = []; selectedEventId = null; evForm = null; eventsError = null; yearJump = null;
   childLinks = [];
+  gridLayer = null; gridUrl = null; gridOn = false; $('grid-btn').hidden = true;
   labels = []; labelSvg = null; selectedLabelId = null; labelMode = false; addLabelMode = false; labelForm = null; labelsError = null; labelDrag = null;
   $('mv-filters').hidden = true; $('add-pin-btn').disabled = false;
   $('mv-time').hidden = true; updateBanner(); showNotice('');
@@ -953,6 +964,11 @@ function toggleEditMenu(open) {
     $('edit-labels-text').textContent = labelMode ? 'Done editing labels' : 'Edit labels';
     $('rename-btn').disabled = !currentMap;
     $('replace-btn').disabled = !lmap || formOpen() || replacing;
+    const hasGrid = !!(currentMap && currentMap.grid_image_path);
+    $('grid-add-text').textContent = hasGrid ? 'Replace grid image' : 'Add grid image';
+    $('grid-add-btn').disabled = !lmap || formOpen() || replacing;
+    $('grid-remove-btn').hidden = !hasGrid;
+    $('grid-remove-btn').disabled = !lmap || formOpen() || replacing;
   }
   menu.hidden = !show;
   $('edit-btn').setAttribute('aria-expanded', String(show));
@@ -1027,11 +1043,14 @@ async function openMap(id, token, focusPinId) {
   lmap = L.map('map', { crs: L.CRS.Simple, minZoom: -6, maxZoom: 3, zoomSnap: 0.1, zoomDelta: 0.5,
                         zoomControl: false, attributionControl: false, maxBoundsViscosity: 0.7 });
   L.control.zoom({ position: 'bottomleft' }).addTo(lmap);
-  L.imageOverlay(url, bounds).addTo(lmap);
+  L.imageOverlay(url, bounds, { zIndex: 1 }).addTo(lmap);
   labelSvg = document.createElementNS(SVGNS, 'svg');
   labelSvg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   labelSvg.setAttribute('class', 'map-labels');
   L.svgOverlay(labelSvg, bounds, { interactive: false }).addTo(lmap);
+  labelSvg.style.zIndex = 3;     // above the grid image (Leaflet only applies zIndex to image overlays)
+  gridOn = !!(row.grid_image_path && row.grid_enabled);
+  syncGrid();
   // Open with the image covering the whole window; zooming out stops once the whole image is visible.
   const fitMap = () => {
     lmap.setMinZoom(-10);                                  // lift the floor so the true zooms can be computed
@@ -1875,6 +1894,107 @@ async function finishRename(value) {
   const m = maps.find(x => x.id === currentMap.id); if (m) m.name = name;
   el.textContent = name;
   document.title = name + ' · Map Pinboard';
+}
+
+// ─── Hex grid overlay ────────────────────────────────────────────────────────
+// The gridded copy of the map is just a second image laid exactly over the plain one (the same corners),
+// so the two always line up as long as they are the same picture. Pins and labels stay above it.
+async function syncGrid() {
+  const m = currentMap;
+  if (!lmap || !m) return;
+  const has = !!m.grid_image_path;
+  if (!has) gridOn = false;
+  const btn = $('grid-btn');
+  btn.hidden = !has;
+  btn.setAttribute('aria-pressed', String(gridOn));
+  btn.classList.toggle('mp-btn-active', gridOn);
+  if (gridLayer && (!gridOn || !has)) { lmap.removeLayer(gridLayer); gridLayer = null; }
+  if (!gridOn || gridLayer) return;
+  const token = routeToken;
+  try {
+    if (!gridUrl) gridUrl = await signedUrl(m.grid_image_path);
+  } catch (e) {
+    if (token !== routeToken || !lmap) return;
+    gridOn = false; syncGrid();
+    showNotice('Could not load the grid image: ' + esc(e.message || e), true);
+    return;
+  }
+  if (token !== routeToken || !lmap || !gridOn || gridLayer || currentMap !== m) return;
+  gridLayer = L.imageOverlay(gridUrl, [[0, 0], [m.image_height, m.image_width]], { zIndex: 2, interactive: false }).addTo(lmap);
+}
+
+function toggleGrid() {
+  if (!currentMap || !currentMap.grid_image_path) return;
+  gridOn = !gridOn;
+  syncGrid();
+  // Remember the choice for next time (best effort; the grid still toggles if this fails).
+  supabase.from('maps').update({ grid_enabled: gridOn }).eq('id', currentMap.id).then(({ error }) => {
+    if (error) { console.warn('could not remember the grid setting', error); return; }
+    currentMap.grid_enabled = gridOn;
+    const m = maps.find(x => x.id === currentMap.id); if (m) m.grid_enabled = gridOn;
+  });
+}
+
+function applyGridPath(path) {
+  currentMap.grid_image_path = path;
+  currentMap.grid_enabled = !!path;
+  const m = maps.find(x => x.id === currentMap.id); if (m) Object.assign(m, { grid_image_path: path, grid_enabled: !!path });
+  gridUrl = null; gridOn = !!path;
+  if (gridLayer) { lmap.removeLayer(gridLayer); gridLayer = null; }
+  syncGrid();
+}
+
+async function setGridImage(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file || !currentMap) return;
+  const ext = EXT_FOR_TYPE[file.type];
+  if (!ext) return alert('Only PNG, JPEG or WebP images are supported.');
+  if (file.size > MAX_BYTES) return alert('That file is over 25 MB. Try a smaller or compressed version.');
+
+  const mapId = currentMap.id;
+  let info = null;
+  const uploaded = [];
+  try {
+    info = await readImage(file);
+    const baseRatio = currentMap.image_width / currentMap.image_height;
+    if (Math.abs((info.width / info.height) / baseRatio - 1) > 0.01 &&
+        !confirm('The grid image has a different shape (' + info.width + '×' + info.height + ') from the map (' + currentMap.image_width + '×' + currentMap.image_height + '), ' +
+                 'so the grid will be stretched and will not line up with the map.\n\nUse a copy of the map with the grid drawn on it, the same size as the plain image. Add it anyway?')) return;
+
+    replacing = true; showNotice('Uploading the grid image…');
+    const newPath = currentUser.id + '/' + mapId + '/grid-' + Date.now() + '.' + ext;
+    const up = await supabase.storage.from(BUCKET).upload(newPath, file, { contentType: file.type, upsert: false });
+    if (up.error) throw up.error;
+    uploaded.push(newPath);
+
+    const { error } = await supabase.from('maps').update({ grid_image_path: newPath, grid_enabled: true }).eq('id', mapId);
+    if (error) throw error;
+    uploaded.length = 0;      // the DB points at the new file now
+
+    const oldPath = currentMap.grid_image_path;
+    if (oldPath && oldPath !== newPath) await supabase.storage.from(BUCKET).remove([oldPath]);
+    showNotice('');
+    if (currentMap && currentMap.id === mapId) applyGridPath(newPath);
+  } catch (e) {
+    if (uploaded.length) await supabase.storage.from(BUCKET).remove(uploaded);
+    showNotice('');
+    alert('Could not add the grid image: ' + (e.message || e));
+  } finally {
+    if (info) URL.revokeObjectURL(info.url);
+    replacing = false;
+  }
+}
+
+async function removeGridImage() {
+  if (!currentMap || !currentMap.grid_image_path) return;
+  if (!confirm('Remove the grid image from this map? The plain map and all pins stay as they are.')) return;
+  const mapId = currentMap.id, oldPath = currentMap.grid_image_path;
+  const { error } = await supabase.from('maps').update({ grid_image_path: null, grid_enabled: false }).eq('id', mapId);
+  if (error) { alert('Could not remove the grid image: ' + error.message); return; }
+  const rm = await supabase.storage.from(BUCKET).remove([oldPath]);
+  if (rm.error) console.warn('Grid removed, but the file could not be deleted:', rm.error);
+  if (currentMap && currentMap.id === mapId) applyGridPath(null);
 }
 
 // ─── Replace map image ───────────────────────────────────────────────────────
